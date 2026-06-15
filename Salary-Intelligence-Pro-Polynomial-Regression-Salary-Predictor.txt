@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salary Intelligence Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;600&display=swap');
+        
+        :root {
+            --primary: #06b6d4; /* Cyan 500 */
+            --secondary: #6366f1; /* Indigo 500 */
+            --accent: #f43f5e; /* Rose 500 */
+            --bg: #020617; /* Slate 950 */
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg);
+            color: #f8fafc;
+            background-image: radial-gradient(circle at 50% -20%, #1e293b 0%, #020617 100%);
+        }
+
+        h1, h2, h3, .font-heading { font-family: 'Space Grotesk', sans-serif; }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(6, 182, 212, 0.3);
+        }
+
+        .glow-text {
+            text-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+        }
+
+        .prediction-hero {
+            background: linear-gradient(135deg, #083344 0%, #020617 100%);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prediction-hero::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .custom-range {
+            -webkit-appearance: none;
+            height: 8px;
+            background: #1e293b;
+            border-radius: 10px;
+            background-image: linear-gradient(to right, var(--primary), var(--secondary));
+            background-repeat: no-repeat;
+        }
+
+        .custom-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.8);
+            border: 4px solid var(--primary);
+        }
+
+        .kpi-badge {
+            background: rgba(6, 182, 212, 0.1);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            color: var(--primary);
+        }
+
+        .data-input {
+            background: rgba(2, 6, 23, 0.8);
+            border: 1px solid #1e293b;
+            color: #06b6d4;
+            transition: all 0.2s ease;
+        }
+        .data-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+            outline: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- HEADER -->
+        <header class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-10 h-10 bg-cyan-500 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.4)]">
+                        <i data-lucide="brain-circuit" class="text-white w-6 h-6"></i>
+                    </div>
+                    <h1 class="text-3xl font-bold tracking-tight glow-text">COMP-AI <span class="text-cyan-500">v3</span></h1>
+                </div>
+                <p class="text-slate-400 text-sm font-medium ml-1">Role-Based Polynomial Regression Model (INR - Revised Scale)</p>
+            </div>
+            <div class="flex gap-3">
+                <div class="kpi-badge px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-cyan-500 animate-ping"></span>
+                    Live Engine
+                </div>
+            </div>
+        </header>
+
+        <!-- TOP BAR: PREDICTION HERO -->
+        <section class="prediction-hero rounded-3xl p-8 md:p-10 flex flex-col lg:flex-row items-center gap-10">
+            <div class="lg:w-1/2 space-y-2 text-center lg:text-left">
+                <span class="text-cyan-500 text-xs font-black uppercase tracking-[0.2em]">Projected Annual Salary</span>
+                <h2 id="salaryDisplay" class="text-5xl md:text-6xl font-extrabold text-white tracking-tighter">₹0</h2>
+                <div id="stats" class="inline-block mt-4 px-3 py-1 rounded-lg bg-slate-900/50 border border-slate-800 text-xs font-mono text-cyan-400">
+                    R² Fit: Calculating...
+                </div>
+            </div>
+
+            <div class="lg:w-1/2 w-full glass-card p-6 rounded-2xl space-y-6">
+                <div class="flex justify-between items-center">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Selected Role</span>
+                        <span id="roleNameDisplay" class="text-lg font-black text-white truncate max-w-[200px]">Business Analyst</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="adjustLevel(-0.5)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors">
+                            <i data-lucide="minus" class="w-4 h-4"></i>
+                        </button>
+                        <span id="levelLabel" class="text-2xl font-black text-cyan-400 min-w-[3ch] text-center">5.5</span>
+                        <button onclick="adjustLevel(0.5)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <input 
+                    type="range" 
+                    id="levelSlider" 
+                    min="1" 
+                    max="10" 
+                    step="0.1" 
+                    value="5.5" 
+                    class="custom-range w-full"
+                >
+                <div class="flex justify-between text-[10px] text-slate-500 font-bold uppercase tracking-tighter">
+                    <span>Entry (1.0)</span>
+                    <span>Mid (5.0)</span>
+                    <span>Executive (10.0)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN GRID: ANALYSIS & DATA -->
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 glass-card p-6 flex flex-col">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-500"></i>
+                        Statistical Distribution
+                    </h3>
+                    <div class="text-[10px] bg-indigo-500/10 text-indigo-400 px-2 py-1 rounded border border-indigo-500/20 font-bold">DEGREE 4 POLY</div>
+                </div>
+                <div class="flex-grow min-h-[400px]">
+                    <canvas id="regressionChart"></canvas>
+                </div>
+                <div class="mt-6 p-4 bg-slate-900/40 rounded-xl border border-slate-800">
+                    <span class="text-[10px] text-slate-500 font-bold uppercase block mb-1">Model Equation</span>
+                    <div id="equationText" class="text-xs font-mono text-cyan-200/70 overflow-x-auto whitespace-nowrap no-scrollbar">
+                        ...
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card flex flex-col">
+                <div class="p-6 border-b border-slate-800/50 flex justify-between items-center">
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        <i data-lucide="database" class="w-5 h-5 text-cyan-500"></i>
+                        Training Set
+                    </h3>
+                    <button onclick="resetData()" class="text-[10px] font-bold text-slate-500 hover:text-rose-400 transition-colors uppercase">Reset</button>
+                </div>
+                <div class="overflow-y-auto no-scrollbar flex-grow">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-900/30 text-slate-500 text-[10px] uppercase font-black">
+                            <tr>
+                                <th class="px-4 py-3 text-left">Role Title</th>
+                                <th class="px-4 py-3 text-right">Salary (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody" class="divide-y divide-slate-800/50">
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-4 text-[10px] text-slate-500 text-center border-t border-slate-800/50 bg-slate-900/20 italic">
+                    Training scale adjusted for lower market bracket
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        const ROLE_MAP = {
+            1: "Business Analyst",
+            2: "Junior Consultant",
+            3: "Senior Consultant",
+            4: "Manager",
+            5: "Country Manager",
+            6: "Region Manager",
+            7: "Partner",
+            8: "Senior Partner",
+            9: "C-Level Executive",
+            10: "CEO"
+        };
+
+        const EXCHANGE_RATE = 83.5; 
+
+        function getRoleName(level) {
+            const rounded = Math.round(level);
+            return ROLE_MAP[rounded] || "Specialist";
+        }
+
+        // Reduced base salary data
+        const DEFAULT_DATA = [
+            { level: 1, salary: 15000 * EXCHANGE_RATE }, 
+            { level: 2, salary: 20000 * EXCHANGE_RATE },
+            { level: 3, salary: 30000 * EXCHANGE_RATE }, 
+            { level: 4, salary: 45000 * EXCHANGE_RATE },
+            { level: 5, salary: 65000 * EXCHANGE_RATE }, 
+            { level: 6, salary: 90000 * EXCHANGE_RATE },
+            { level: 7, salary: 130000 * EXCHANGE_RATE }, 
+            { level: 8, salary: 190000 * EXCHANGE_RATE },
+            { level: 9, salary: 300000 * EXCHANGE_RATE }, 
+            { level: 10, salary: 550000 * EXCHANGE_RATE }
+        ];
+
+        let trainingData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        let coefficients = [];
+        let chart;
+
+        function solveRegression() {
+            const degree = 4;
+            const X = trainingData.map(d => d.level);
+            const Y = trainingData.map(d => d.salary);
+            const n = X.length;
+            const size = degree + 1;
+            
+            const A = Array.from({ length: size }, () => new Array(size).fill(0));
+            const B = new Array(size).fill(0);
+
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    let sumX = 0;
+                    for (let k = 0; k < n; k++) sumX += Math.pow(X[k], i + j);
+                    A[i][j] = sumX;
+                }
+                let sumY = 0;
+                for (let k = 0; k < n; k++) sumY += Math.pow(X[k], i) * Y[k];
+                B[i] = sumY;
+            }
+
+            coefficients = gaussianElimination(A, B);
+            updateStats(X, Y);
+        }
+
+        function gaussianElimination(A, B) {
+            const n = B.length;
+            for (let i = 0; i < n; i++) {
+                let max = i;
+                for (let j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[max][i])) max = j;
+                [A[i], A[max]] = [A[max], A[i]];
+                [B[i], B[max]] = [B[max], B[i]];
+                for (let j = i + 1; j < n; j++) {
+                    const factor = A[j][i] / A[i][i];
+                    B[j] -= factor * B[i];
+                    for (let k = i; k < n; k++) A[j][k] -= factor * A[i][k];
+                }
+            }
+            const x = new Array(n).fill(0);
+            for (let i = n - 1; i >= 0; i--) {
+                let sum = 0;
+                for (let j = i + 1; j < n; j++) sum += A[i][j] * x[j];
+                x[i] = (B[i] - sum) / A[i][i];
+            }
+            return x;
+        }
+
+        function predict(x) {
+            return coefficients.reduce((acc, c, i) => acc + c * Math.pow(x, i), 0);
+        }
+
+        function updateStats(X, Y) {
+            const yMean = Y.reduce((a, b) => a + b) / Y.length;
+            const ssTot = Y.reduce((acc, y) => acc + Math.pow(y - yMean, 2), 0);
+            const ssRes = Y.reduce((acc, y, i) => acc + Math.pow(y - predict(X[i]), 2), 0);
+            const rSq = 1 - (ssRes / ssTot);
+            document.getElementById('stats').textContent = `R² Fit Score: ${rSq.toFixed(5)}`;
+
+            const eqTerms = coefficients.map((c, i) => {
+                const sign = c >= 0 ? (i === 0 ? '' : ' + ') : ' - ';
+                const val = Math.abs(c).toExponential(2);
+                const xVar = i === 0 ? '' : (i === 1 ? 'x' : `x^${i}`);
+                return `${sign}${val}${xVar}`;
+            });
+            document.getElementById('equationText').innerHTML = `y = ${eqTerms.reverse().join('')}`;
+        }
+
+        function adjustLevel(delta) {
+            const slider = document.getElementById('levelSlider');
+            let val = parseFloat(slider.value) + delta;
+            val = Math.max(1, Math.min(10, val));
+            slider.value = val;
+            refreshUI();
+        }
+
+        function updateData(index, value) {
+            trainingData[index].salary = parseFloat(value) || 0;
+            refreshUI();
+        }
+
+        function resetData() {
+            trainingData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            renderTable();
+            refreshUI();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('dataTableBody');
+            tbody.innerHTML = '';
+            trainingData.forEach((item, i) => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-800/20 transition-colors group";
+                row.innerHTML = `
+                    <td class="px-4 py-4">
+                        <div class="flex flex-col">
+                            <span class="font-bold text-slate-300 font-heading text-sm">${ROLE_MAP[item.level]}</span>
+                            <span class="text-[10px] text-slate-500 uppercase font-black">Lvl ${item.level}</span>
+                        </div>
+                    </td>
+                    <td class="px-4 py-4 text-right">
+                        <input type="number" value="${Math.round(item.salary)}" 
+                            class="data-input w-36 px-3 py-1.5 rounded-lg text-right font-mono text-sm"
+                            oninput="updateData(${i}, this.value)">
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('regressionChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Actual Data',
+                            data: [],
+                            backgroundColor: '#06b6d4',
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            zIndex: 10
+                        },
+                        {
+                            label: 'Model Curve',
+                            data: [],
+                            type: 'line',
+                            borderColor: '#6366f1',
+                            borderWidth: 4,
+                            pointRadius: 0,
+                            fill: {
+                                target: 'origin',
+                                lastColor: 'rgba(99, 102, 241, 0.05)'
+                            },
+                            tension: 0.4,
+                            zIndex: 5
+                        },
+                        {
+                            label: 'Selected',
+                            data: [],
+                            backgroundColor: '#fff',
+                            borderColor: '#06b6d4',
+                            borderWidth: 4,
+                            pointRadius: 10,
+                            zIndex: 15
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { 
+                            grid: { color: '#1e293b' }, 
+                            ticks: { 
+                                color: '#64748b', 
+                                font: { family: 'Space Grotesk' },
+                                callback: function(value) {
+                                    return ROLE_MAP[value] ? ROLE_MAP[value].split(' ')[0] : value;
+                                }
+                            } 
+                        },
+                        y: { 
+                            grid: { color: '#1e293b' }, 
+                            ticks: { 
+                                color: '#64748b', 
+                                font: { family: 'Space Grotesk' },
+                                callback: v => '₹' + v.toLocaleString('en-IN')
+                            } 
+                        }
+                    },
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const role = getRoleName(context.parsed.x);
+                                    return `${role}: ₹${Math.round(context.parsed.y).toLocaleString('en-IN')}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function refreshUI() {
+            solveRegression();
+            const level = parseFloat(document.getElementById('levelSlider').value);
+            const salary = predict(level);
+            const roleName = getRoleName(level);
+            
+            document.getElementById('levelLabel').textContent = level.toFixed(1);
+            document.getElementById('roleNameDisplay').textContent = roleName;
+            document.getElementById('salaryDisplay').textContent = new Intl.NumberFormat('en-IN', { 
+                style: 'currency', currency: 'INR', maximumFractionDigits: 0 
+            }).format(salary);
+
+            const curve = [];
+            for(let x=0.5; x<=10.5; x+=0.2) curve.push({x, y: predict(x)});
+            
+            chart.data.datasets[0].data = trainingData.map(d => ({x: d.level, y: d.salary}));
+            chart.data.datasets[1].data = curve;
+            chart.data.datasets[2].data = [{x: level, y: salary}];
+            chart.update('none');
+        }
+
+        document.getElementById('levelSlider').addEventListener('input', refreshUI);
+
+        window.onload = () => {
+            renderTable();
+            initChart();
+            refreshUI();
+        };
+    </script>
+</body>
+</html>
+
+PYTHON Code
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.linear_model import LinearRegression
+
+# Dataset
+data = {
+    "Level": [1,2,3,4,5,6,7,8,9,10],
+    "Salary": [45000,50000,60000,80000,110000,150000,200000,300000,500000,1000000]
+}
+
+df = pd.DataFrame(data)
+
+X = df[['Level']]
+y = df['Salary']
+
+# Polynomial Regression
+poly = PolynomialFeatures(degree=4)
+X_poly = poly.fit_transform(X)
+
+model = LinearRegression()
+model.fit(X_poly, y)
+
+# Prediction
+level = 5.5
+predicted_salary = model.predict(poly.transform([[level]]))
+
+print("Predicted Salary at Level 5.5:", predicted_salary[0])
+
+# Visualization
+plt.scatter(X, y)
+plt.plot(X, model.predict(X_poly))
+plt.xlabel("Level")
+plt.ylabel("Salary")
+plt.title("Polynomial Regression Model")
+plt.show()
